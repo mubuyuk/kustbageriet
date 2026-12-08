@@ -6,6 +6,7 @@
     <Project Path="src/Kustbageriet.Web/Kustbageriet.Web.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Kustbageriet.Functions.Tests/Kustbageriet.Functions.Tests.csproj" />
     <Project Path="tests/Kustbageriet.Tests/Kustbageriet.Tests.csproj" />
   </Folder>
 </Solution>
