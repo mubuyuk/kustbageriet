@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using Kustbageriet.Functions.Repositories;
+using Kustbageriet.Functions.Reports;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Azure.Functions.Worker;
@@ -79,14 +80,13 @@ public class GenerateProductionReport(
             lines.Count,
             pickupDate);
 
-        // Temporary JSON response; CSV/Blob output comes later.
-        return new OkObjectResult(new
+        var csv = ProductionReportCsvFormatter.Format(lines);
+        var fileName =
+            $"production-{pickupDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}.csv";
+
+        return new FileContentResult(csv, "text/csv; charset=utf-8")
         {
-            pickupDate = pickupDate.ToString(
-                "yyyy-MM-dd",
-                CultureInfo.InvariantCulture),
-            productCount = lines.Count,
-            products = lines
-        });
+            FileDownloadName = fileName
+        };
     }
 }
