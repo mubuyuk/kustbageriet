@@ -46,3 +46,4 @@ public static class ProductionReportCsvFormatter
         return "\"" + value.Replace("\"", "\"\"") + "\"";
     }
 }
+

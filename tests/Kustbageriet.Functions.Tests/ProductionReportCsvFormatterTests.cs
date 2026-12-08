@@ -51,3 +51,4 @@ public class ProductionReportCsvFormatterTests
         Assert.Equal($"{Header}1;{expectedField};3\r\n", csv);
     }
 }
+
