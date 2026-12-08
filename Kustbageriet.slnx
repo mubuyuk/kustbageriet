@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Kustbageriet.Core/Kustbageriet.Core.csproj" />
+    <Project Path="src/Kustbageriet.Functions/Kustbageriet.Functions.csproj" />
+    <Project Path="src/Kustbageriet.Infrastructure/Kustbageriet.Infrastructure.csproj" />
+    <Project Path="src/Kustbageriet.Web/Kustbageriet.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Kustbageriet.Tests/Kustbageriet.Tests.csproj" />
+  </Folder>
+</Solution>
