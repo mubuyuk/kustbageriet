@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+
+# Project configuration
+PROJECT_NAME="kustbageriet"
+ENVIRONMENT="dev"
+
+# Azure configuration
+SUBSCRIPTION_NAME="Molnutveckling med Azure"
+RESOURCE_GROUP="MuratBuyuksal"
+LOCATION="swedencentral"
+
+# App Service
+PLAN_NAME="asp-${PROJECT_NAME}-${ENVIRONMENT}"
+PLAN_SKU="B1"
+APP_NAME="app-${PROJECT_NAME}-${ENVIRONMENT}"
+APP_RUNTIME="DOTNETCORE:10.0"
+
+# Azure SQL
+SQL_SERVER_NAME="sql-${PROJECT_NAME}-${ENVIRONMENT}"
+SQL_DATABASE_NAME="sqldb-${PROJECT_NAME}-${ENVIRONMENT}"
+
+SQL_EDITION="GeneralPurpose"
+SQL_COMPUTE_MODEL="Serverless"
+SQL_FAMILY="Gen5"
+SQL_CAPACITY="2"
+SQL_MIN_CAPACITY="0.5"
+SQL_MAX_SIZE="32GB"
+
+SQL_AUTO_PAUSE_DELAY="60"
+SQL_BACKUP_REDUNDANCY="Local"
+SQL_ZONE_REDUNDANT="false"
+
+SQL_USE_FREE_LIMIT="true"
+SQL_FREE_LIMIT_EXHAUSTION_BEHAVIOR="AutoPause"
+
+# Azure SQL security
+SQL_ENTRA_ONLY="true"
+SQL_MIN_TLS_VERSION="1.2"
