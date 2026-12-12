@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build-test-publish:
+    name: Build and Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check Out the Code
+        uses: actions/checkout@v7
+
+      - name: Set Up .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Restore
+        run: dotnet restore Kustbageriet.slnx
+
+      - name: Build
+        run: dotnet build Kustbageriet.slnx --configuration Release --no-restore
+
+      - name: Test
+        run: dotnet test Kustbageriet.slnx --configuration Release --no-build
