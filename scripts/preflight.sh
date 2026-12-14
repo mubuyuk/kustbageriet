@@ -62,3 +62,30 @@ if [[ "$RESOURCE_COUNT" != "0" ]]; then
 fi
 
 echo "OK: Resource group is empty."
+
+# Check Storage Account name availability
+STORAGE_AVAILABLE="$(az storage account check-name \
+    --name "$FUNCTION_STORAGE_NAME" \
+    --query nameAvailable \
+    --output tsv | tr -d '\r')"
+
+if [[ "${STORAGE_AVAILABLE,,}" != "true" ]]; then
+    echo "ERROR: Storage account name unavailable: $FUNCTION_STORAGE_NAME" >&2
+    exit 1
+fi
+
+echo "OK: Storage account name available."
+
+# Check Flex Consumption runtime availability
+FUNCTION_VERSIONS="$(az functionapp list-flexconsumption-runtimes \
+    --location "$LOCATION" \
+    --runtime "$FUNCTION_RUNTIME" \
+    --query '[].version' \
+    --output tsv | tr -d '\r')"
+
+if ! grep -Fxq "$FUNCTION_VERSION" <<< "$FUNCTION_VERSIONS"; then
+    echo "ERROR: $FUNCTION_RUNTIME $FUNCTION_VERSION unavailable in $LOCATION." >&2
+    exit 1
+fi
+
+echo "OK: Flex Consumption runtime available."

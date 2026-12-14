@@ -125,13 +125,16 @@ az webapp identity assign \
 
 echo "OK: Web App Managed Identity enabled."
 
+# Shared SQL connection string for Web App and Function App
+SQL_APP_SETTING="ConnectionStrings__Kustbageriet=Server=tcp:${SQL_SERVER_NAME}.database.windows.net,1433;Database=${SQL_DATABASE_NAME};Authentication=Active Directory Managed Identity;Encrypt=True;TrustServerCertificate=False;Connection Timeout=60;"
+
 # Configure Web App database connection
 echo "Configuring Web App database connection..."
 
 az webapp config appsettings set \
     --resource-group "$RESOURCE_GROUP" \
     --name "$APP_NAME" \
-    --settings "ConnectionStrings__Kustbageriet=Server=tcp:${SQL_SERVER_NAME}.database.windows.net,1433;Database=${SQL_DATABASE_NAME};Authentication=Active Directory Managed Identity;Encrypt=True;TrustServerCertificate=False;Connection Timeout=60;" \
+    --settings "$SQL_APP_SETTING" \
     --output none
 
 echo "OK: Web App database connection configured."
@@ -154,3 +157,79 @@ az resource update \
     --name ftp \
     --set properties.allow=false \
     --output none
+
+# Create Storage Account for Azure Functions
+echo "Creating Storage Account: $FUNCTION_STORAGE_NAME"
+
+az storage account create \
+    --resource-group "$RESOURCE_GROUP" \
+    --name "$FUNCTION_STORAGE_NAME" \
+    --location "$LOCATION" \
+    --kind StorageV2 \
+    --sku Standard_LRS \
+    --access-tier Hot \
+    --https-only true \
+    --min-tls-version TLS1_2 \
+    --allow-blob-public-access false \
+    --allow-shared-key-access true \
+    --tags Project=Kustbageriet Environment=Dev \
+    --output none
+
+echo "OK: Storage Account created."
+
+# Create Function App - Flex Consumption
+echo "Creating Function App: $FUNCTION_APP_NAME"
+
+az functionapp create \
+    --resource-group "$RESOURCE_GROUP" \
+    --name "$FUNCTION_APP_NAME" \
+    --flexconsumption-location "$LOCATION" \
+    --runtime "$FUNCTION_RUNTIME" \
+    --runtime-version "$FUNCTION_VERSION" \
+    --instance-memory "$FUNCTION_MEMORY_MB" \
+    --domain-name-scope NoReuse \
+    --storage-account "$FUNCTION_STORAGE_NAME" \
+    --deployment-storage-name "$FUNCTION_STORAGE_NAME" \
+    --deployment-storage-auth-type StorageAccountConnectionString \
+    --deployment-storage-auth-value DEPLOYMENT_STORAGE_CONNECTION_STRING \
+    --https-only true \
+    --disable-app-insights true \
+    --tags Project=Kustbageriet Environment=Dev \
+    --output none
+
+echo "OK: Function App created."
+
+# Disable Function App SCM Basic Authentication
+echo "Disabling Function App SCM Basic Authentication..."
+
+az resource update \
+    --resource-group "$RESOURCE_GROUP" \
+    --namespace Microsoft.Web \
+    --resource-type basicPublishingCredentialsPolicies \
+    --parent "sites/$FUNCTION_APP_NAME" \
+    --name scm \
+    --set properties.allow=false \
+    --output none
+
+echo "OK: Function App SCM Basic Authentication disabled."
+
+# Enable system-assigned Managed Identity for Function App
+echo "Enabling Function App Managed Identity..."
+
+az functionapp identity assign \
+    --resource-group "$RESOURCE_GROUP" \
+    --name "$FUNCTION_APP_NAME" \
+    --output none
+
+echo "OK: Function App Managed Identity enabled."
+
+# Configure Function App database connection
+echo "Configuring Function App database connection..."
+
+az functionapp config appsettings set \
+    --resource-group "$RESOURCE_GROUP" \
+    --name "$FUNCTION_APP_NAME" \
+    --settings "$SQL_APP_SETTING" \
+    --output none
+
+echo "OK: Function App database connection configured."
