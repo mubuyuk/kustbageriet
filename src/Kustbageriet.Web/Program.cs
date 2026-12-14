@@ -24,6 +24,9 @@ builder.Services.AddSingleton(TimeProvider.System);
 
 var app = builder.Build();
 
+// Serves wwwroot/index.html at "/" together with other static files.
+app.UseFileServer();
+
 app.MapProductEndpoints();
 app.MapOrderEndpoints();
 
