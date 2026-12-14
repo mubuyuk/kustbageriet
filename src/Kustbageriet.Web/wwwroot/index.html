@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kustbageriet – förbeställ idag, hämta imorgon</title>
+  <!-- Empty icon: stops the browser from requesting /favicon.ico. -->
+  <link rel="icon" href="data:,">
+
+  <style>
+    :root {
+      --cream: #fbf5ea;
+      --surface: #fffdf8;
+      --border: #e6d7bf;
+      --brown: #3b2618;
+      --brown-soft: #6b5240;
+      --caramel: #8f4f1a;
+      --caramel-dark: #713c11;
+      --caramel-light: #f5e5cd;
+      --error: #8c2318;
+      --error-light: #fbe9e4;
+    }
+
+    * { box-sizing: border-box; }
+
+    /* Makes sure "hidden" always wins over display rules below. */
+    [hidden] { display: none !important; }
+
+    body {
+      margin: 0;
+      background: var(--cream);
+      color: var(--brown);
+      font-family: "Segoe UI", system-ui, sans-serif;
+      line-height: 1.5;
+    }
+
+    h1, h2, h3 {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      line-height: 1.2;
+    }
+
+    p { margin: 0; }
+
+    header, main {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    header {
+      padding-top: 48px;
+      padding-bottom: 32px;
+    }
+
+    h1 { font-size: clamp(2.4rem, 7vw, 3.5rem); }
+    h2 { font-size: 1.5rem; }
+
+    .tagline {
+      margin-top: 8px;
+      color: var(--brown-soft);
+      font-size: 1.15rem;
+    }
+
+    main { padding-bottom: 64px; }
+
+    /* Layout: products to the left, order summary to the right. */
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 320px;
+      gap: 32px;
+      align-items: start;
+    }
+
+    .product-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+      gap: 16px;
+      margin: 16px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .product-card, .summary {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+    }
+
+    .product-card {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .product-card h3 {
+      font-size: 1.25rem;
+      overflow-wrap: anywhere;
+    }
+
+    .price {
+      color: var(--caramel);
+      font-size: 1.1rem;
+      font-weight: 600;
+    }
+
+    .quantity-picker {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: auto;
+      padding-top: 16px;
+    }
+
+    .quantity {
+      font-size: 1.2rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    button {
+      border: 1px solid var(--caramel);
+      border-radius: 8px;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button:focus-visible {
+      outline: 3px solid var(--brown);
+      outline-offset: 2px;
+    }
+
+    button:disabled { cursor: not-allowed; }
+
+    .quantity-button {
+      width: 44px;
+      height: 44px;
+      background: var(--caramel-light);
+      color: var(--caramel-dark);
+      font-size: 1.4rem;
+      line-height: 1;
+    }
+
+    .quantity-button:hover:enabled { background: var(--border); }
+
+    .quantity-button:disabled {
+      background: transparent;
+      border-color: var(--border);
+      color: #a39281;
+    }
+
+    .primary-button {
+      min-height: 48px;
+      padding: 10px 20px;
+      background: var(--caramel);
+      color: white;
+    }
+
+    .primary-button:hover:enabled { background: var(--caramel-dark); }
+
+    .primary-button:disabled {
+      background: var(--border);
+      border-color: var(--border);
+      color: var(--brown-soft);
+    }
+
+    .summary {
+      position: sticky;
+      top: 24px;
+    }
+
+    .summary .primary-button {
+      width: 100%;
+      margin-top: 16px;
+    }
+
+    .summary-items {
+      margin: 16px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 4px 0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .summary-row span:last-child { white-space: nowrap; }
+
+    .summary-totals {
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .total {
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+
+    .muted {
+      margin-top: 16px;
+      color: var(--brown-soft);
+    }
+
+    .error {
+      margin-top: 16px;
+      padding: 12px 16px;
+      background: var(--error-light);
+      border: 1px solid var(--error);
+      border-radius: 8px;
+      color: var(--error);
+    }
+
+    .confirmation {
+      margin-bottom: 32px;
+      padding: 24px;
+      background: var(--caramel-light);
+      border: 2px solid var(--caramel);
+      border-radius: 12px;
+    }
+
+    .confirmation:focus { outline: none; }
+
+    .confirmation dl {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 4px 16px;
+      margin: 12px 0 0;
+    }
+
+    .confirmation dd {
+      margin: 0;
+      font-weight: 600;
+      overflow-wrap: anywhere;
+    }
+
+    #retry-button { margin-top: 16px; }
+
+    @media (max-width: 760px) {
+      header { padding-top: 32px; padding-bottom: 24px; }
+      header, main { padding-left: 16px; padding-right: 16px; }
+      .layout { grid-template-columns: minmax(0, 1fr); }
+      .summary { position: static; }
+      .confirmation dl { grid-template-columns: 1fr; gap: 0; }
+      .confirmation dd { margin-bottom: 8px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Kustbageriet</h1>
+    <p class="tagline">Förbeställ idag och hämta imorgon.</p>
+  </header>
+
+  <main>
+    <!-- tabindex="-1" lets JavaScript move focus here after an order. -->
+    <section id="confirmation" class="confirmation" tabindex="-1"
+             aria-labelledby="confirmation-heading" hidden>
+      <h2 id="confirmation-heading">Tack för din beställning!</h2>
+      <dl>
+        <dt>Hämtas</dt>
+        <dd id="pickup-date"></dd>
+        <dt>Ordernummer</dt>
+        <dd id="order-id"></dd>
+      </dl>
+    </section>
+
+    <div class="layout">
+      <section aria-labelledby="products-heading">
+        <h2 id="products-heading">Välj produkter</h2>
+        <p id="products-status" class="muted" role="status">Hämtar produkter …</p>
+        <p id="products-error" class="error" role="alert" hidden></p>
+        <button id="retry-button" class="primary-button" type="button" hidden>Försök igen</button>
+        <ul id="product-list" class="product-list"></ul>
+      </section>
+
+      <section class="summary" aria-labelledby="summary-heading">
+        <h2 id="summary-heading">Din beställning</h2>
+        <p id="empty-cart" class="muted">Du har inte valt några produkter än.</p>
+        <ul id="summary-items" class="summary-items"></ul>
+
+        <div class="summary-totals">
+          <div class="summary-row">
+            <span>Antal produkter</span>
+            <span id="total-quantity">0</span>
+          </div>
+          <div class="summary-row total">
+            <span>Totalt</span>
+            <span id="total-price"></span>
+          </div>
+        </div>
+
+        <button id="order-button" class="primary-button" type="button" disabled>Beställ</button>
+        <p id="order-error" class="error" role="alert" hidden></p>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    // ---------- Elements ----------
+    const productList = document.getElementById("product-list");
+    const productsStatus = document.getElementById("products-status");
+    const productsError = document.getElementById("products-error");
+    const retryButton = document.getElementById("retry-button");
+
+    const emptyCart = document.getElementById("empty-cart");
+    const summaryItems = document.getElementById("summary-items");
+    const totalQuantity = document.getElementById("total-quantity");
+    const totalPrice = document.getElementById("total-price");
+    const orderButton = document.getElementById("order-button");
+    const orderError = document.getElementById("order-error");
+
+    const confirmation = document.getElementById("confirmation");
+    const orderId = document.getElementById("order-id");
+    const pickupDate = document.getElementById("pickup-date");
+
+    // ---------- State ----------
+    // One entry per product: the product, its chosen quantity and
+    // the elements in its card that change with the quantity.
+    let cart = [];
+    let isSubmitting = false;
+
+    // ---------- Formatting ----------
+    const currencyFormat = new Intl.NumberFormat("sv-SE", {
+      style: "currency",
+      currency: "SEK"
+    });
+
+    function formatDate(isoDate) {
+      // "2026-12-07" alone is read as UTC. Adding a time makes it local,
+      // so the day never shifts because of the time zone.
+      return new Date(`${isoDate}T00:00:00`).toLocaleDateString("sv-SE", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric"
+      });
+    }
+
+    // ---------- DOM helpers ----------
+    // textContent never interprets data from the API as HTML.
+    function createElement(tagName, className, text = "") {
+      const element = document.createElement(tagName);
+      element.className = className;
+      element.textContent = text;
+      return element;
+    }
+
+    function showError(element, message) {
+      element.textContent = message;
+      element.hidden = false;
+    }
+
+    // ---------- Products ----------
+    async function loadProducts() {
+      productsStatus.textContent = "Hämtar produkter …";
+      productsStatus.hidden = false;
+      productsError.hidden = true;
+      retryButton.hidden = true;
+
+      try {
+        const response = await fetch("/api/products");
+
+        if (!response.ok) {
+          throw new Error(`GET /api/products returned ${response.status}`);
+        }
+
+        showProducts(await response.json());
+      } catch (error) {
+        // Reached for both network errors and HTTP errors.
+        console.error(error);
+        productsStatus.hidden = true;
+        showError(productsError, "Det gick inte att hämta produkterna just nu.");
+        retryButton.hidden = false;
+      }
+    }
+
+    function showProducts(products) {
+      cart = products.map(createCartItem);
+      productList.replaceChildren(...cart.map(item => item.card));
+
+      productsStatus.hidden = products.length > 0;
+      productsStatus.textContent = "Det finns inga produkter att beställa just nu.";
+
+      updatePage();
+    }
+
+    function createCartItem(product) {
+      const card = createElement("li", "product-card");
+      const quantityPicker = createElement("div", "quantity-picker");
+      const minusButton = createElement("button", "quantity-button", "−");
+      const quantityText = createElement("span", "quantity", "0");
+      const plusButton = createElement("button", "quantity-button", "+");
+
+      const item = { product, quantity: 0, card, minusButton, quantityText, plusButton };
+
+      minusButton.type = "button";
+      minusButton.setAttribute("aria-label", `Minska antal ${product.name}`);
+      minusButton.addEventListener("click", () => changeQuantity(item, -1));
+
+      plusButton.type = "button";
+      plusButton.setAttribute("aria-label", `Öka antal ${product.name}`);
+      plusButton.addEventListener("click", () => changeQuantity(item, 1));
+
+      quantityText.setAttribute("aria-live", "polite");
+
+      quantityPicker.append(minusButton, quantityText, plusButton);
+      card.append(
+        createElement("h3", "", product.name),
+        createElement("p", "price", currencyFormat.format(product.price)),
+        quantityPicker
+      );
+
+      return item;
+    }
+
+    // ---------- Cart ----------
+    function changeQuantity(item, change) {
+      item.quantity = Math.max(0, item.quantity + change);
+      updatePage();
+    }
+
+    function getSelectedItems() {
+      return cart.filter(item => item.quantity > 0);
+    }
+
+    // Updates everything on the page that depends on the state.
+    function updatePage() {
+      for (const item of cart) {
+        item.quantityText.textContent = item.quantity;
+        item.minusButton.disabled = isSubmitting || item.quantity === 0;
+        item.plusButton.disabled = isSubmitting;
+      }
+
+      const selectedItems = getSelectedItems();
+
+      let quantitySum = 0;
+      let priceSum = 0;
+
+      for (const item of selectedItems) {
+        quantitySum += item.quantity;
+        priceSum += item.quantity * item.product.price;
+      }
+
+      summaryItems.replaceChildren(...selectedItems.map(createSummaryRow));
+      emptyCart.hidden = selectedItems.length > 0;
+      totalQuantity.textContent = quantitySum;
+      totalPrice.textContent = currencyFormat.format(priceSum);
+
+      orderButton.disabled = isSubmitting || selectedItems.length === 0;
+      orderButton.textContent = isSubmitting ? "Skickar beställning …" : "Beställ";
+    }
+
+    function createSummaryRow(item) {
+      const row = createElement("li", "summary-row");
+      row.append(
+        createElement("span", "", `${item.quantity} × ${item.product.name}`),
+        createElement("span", "", currencyFormat.format(item.quantity * item.product.price))
+      );
+      return row;
+    }
+
+    // ---------- Order ----------
+    async function submitOrder() {
+      const selectedItems = getSelectedItems();
+
+      if (isSubmitting || selectedItems.length === 0) {
+        return;
+      }
+
+      // Locks all buttons until the API has answered.
+      isSubmitting = true;
+      orderError.hidden = true;
+      confirmation.hidden = true;
+      updatePage();
+
+      // The API only needs product ids and quantities, never prices.
+      const orderItems = selectedItems.map(item => ({
+        productId: item.product.id,
+        quantity: item.quantity
+      }));
+
+      try {
+        const response = await fetch("/api/orders", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(orderItems)
+        });
+
+        if (response.status === 201) {
+          showConfirmation(await response.json());
+          cart.forEach(item => item.quantity = 0);
+        } else {
+          showError(orderError, getOrderErrorMessage(response.status));
+        }
+      } catch (error) {
+        // No readable answer, so we cannot know if the order was saved.
+        console.error(error);
+        showError(orderError,
+          "Vi fick inget svar och kan inte bekräfta att beställningen gick fram. " +
+          "Kontrollera din internetanslutning innan du försöker igen.");
+      } finally {
+        isSubmitting = false;
+        updatePage();
+      }
+    }
+
+    function getOrderErrorMessage(status) {
+      if (status === 400) {
+        return "Beställningen kunde inte tas emot. Ladda om sidan och välj produkter på nytt.";
+      }
+
+      return "Något gick fel hos oss och beställningen kunde inte bekräftas. Försök igen om en stund.";
+    }
+
+    function showConfirmation(order) {
+      orderId.textContent = order.id;
+      pickupDate.textContent = formatDate(order.pickupDate);
+      confirmation.hidden = false;
+      confirmation.focus(); // Also scrolls the confirmation into view.
+    }
+
+    // ---------- Start ----------
+    orderButton.addEventListener("click", submitOrder);
+    retryButton.addEventListener("click", loadProducts);
+
+    updatePage();
+    loadProducts();
+  </script>
+</body>
+</html>
