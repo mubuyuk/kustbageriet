@@ -49,6 +49,9 @@ jobs:
     needs: build-test-publish
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - name: Download Web Artifact
         uses: actions/download-artifact@v8
@@ -61,3 +64,16 @@ jobs:
           test -s artifacts/web/Kustbageriet.Web.dll
           ls -la artifacts/web
           du -sh artifacts/web
+
+      - name: Azure Login (OIDC)
+        uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Deploy to App Service
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: app-kustbageriet-dev
+          package: artifacts/web
