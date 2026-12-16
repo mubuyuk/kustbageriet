@@ -1,0 +1,6 @@
+# Copy to /etc/nginx/snippets/kustbageriet-key.conf
+# Replace the placeholder with your Azure Function Key.
+# Set ownership to root:root and permissions to 600.
+# Never commit the actual Function Key.
+
+proxy_set_header x-functions-key "YOUR_FUNCTION_KEY";
