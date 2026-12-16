@@ -233,3 +233,14 @@ az functionapp config appsettings set \
     --output none
 
 echo "OK: Function App database connection configured."
+
+# Allow Test/Run from the Azure portal
+echo "Configuring Function App CORS for Azure Portal..."
+
+az functionapp cors add \
+    --resource-group "$RESOURCE_GROUP" \
+    --name "$FUNCTION_APP_NAME" \
+    --allowed-origins "https://portal.azure.com" \
+    --output none
+
+echo "OK: Azure Portal origin added."
