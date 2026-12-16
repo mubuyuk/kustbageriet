@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Kustbageriet</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 500px; margin: 60px auto; padding: 15px; }
+	p { line-height: 1.5; color: #555; }
+        input, button { padding: 8px; }
+        button { cursor: pointer; }
+        table { width: 100%; border-collapse: collapse; margin: 25px 0; }
+        th, td { padding: 12px; border-bottom: 1px solid #ddd; text-align: left; }
+        th:last-child, td:last-child { text-align: right; }
+        th, tfoot { background: #f3f3f3; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <h1>Kustbageriet</h1>
+    <h2>Produktionsunderlag</h2>
+    <p>
+    Här visas en sammanställning av kundernas förbeställningar
+    för valt upphämtningsdatum. Underlaget visar hur många av
+    varje produkt som behöver förberedas och kan även laddas
+    ner som CSV.
+    </p>
+    <label for="date">Upphämtningsdatum</label>
+    <input type="date" id="date">
+    <button id="show">Visa rapport</button>
+
+    <p id="message"></p>
+
+    <div id="report" hidden>
+        <table>
+            <thead>
+                <tr>
+                    <th>Produkt</th>
+                    <th>Antal</th>
+                </tr>
+            </thead>
+            <tbody id="products"></tbody>
+            <tfoot>
+                <tr>
+                    <td>Totalt</td>
+                    <td id="total"></td>
+                </tr>
+            </tfoot>
+        </table>
+
+        <button id="download">Ladda ner CSV</button>
+    </div>
+
+    <script>
+        const date = document.getElementById("date");
+        const message = document.getElementById("message");
+        const report = document.getElementById("report");
+        const products = document.getElementById("products");
+        const show = document.getElementById("show");
+
+        let csvFile;
+        let reportDate;
+
+        date.onchange = () => {
+            report.hidden = true;
+            message.textContent = "";
+        };
+
+        show.onclick = async () => {
+            const pickupDate = date.value;
+            report.hidden = true;
+
+            if (!pickupDate) {
+                message.textContent = "Välj ett datum.";
+                return;
+            }
+
+            message.textContent = "Hämtar rapport...";
+            show.disabled = true;
+            date.disabled = true;
+
+            try {
+                const response = await fetch("/api/production-report", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ pickupDate })
+                });
+
+                if (!response.ok)
+                    throw new Error();
+
+                csvFile = await response.blob();
+                reportDate = pickupDate;
+
+                const csv = await csvFile.text();
+                const rows = csv.trim().split(/\r?\n/).slice(1);
+
+                if (rows.length === 0) {
+                    message.textContent = "Inga beställningar för valt datum.";
+                    return;
+                }
+
+                products.replaceChildren();
+                let total = 0;
+
+                for (const row of rows) {
+                    const match = row.match(/^\d+;("(?:[^"]|"")*"|[^;]*);(\d+)$/);
+
+                    if (!match) throw new Error();
+
+                    const name = match[1].replace(/^"|"$/g, "").replace(/""/g, '"');
+                    const quantity = Number(match[2]);
+
+                    const tr = products.insertRow();
+                    tr.insertCell().textContent = name;
+                    tr.insertCell().textContent = quantity;
+
+                    total += quantity;
+                }
+
+                document.getElementById("total").textContent = total;
+                message.textContent = "";
+                report.hidden = false;
+
+            } catch {
+                message.textContent = "Kunde inte hämta rapporten.";
+            } finally {
+                show.disabled = false;
+                date.disabled = false;
+            }
+        };
+
+        document.getElementById("download").onclick = () => {
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(csvFile);
+            link.download = `production-${reportDate}.csv`;
+            link.click();
+
+            setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+        };
+    </script>
+</body>
+</html>

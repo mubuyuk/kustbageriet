@@ -485,3 +485,6 @@ $RECYCLE.BIN/
 .env
 local.settings.json
 artifacts/
+
+# Nginx Azure Function secret
+kustbageriet-key.conf
